@@ -50,32 +50,26 @@ To add your own quotes, edit the `QUOTES` list at the top of `daily_wallpaper.py
 
 ## iPhone (lock and home screen)
 
-Your iPhone can't run this script, so a free GitHub job draws the wallpaper each day and
-publishes it at a web link. A Shortcuts automation on your iPhone then downloads it every
-morning and sets it.
+A GitHub job in this repository draws a new phone wallpaper each day, at midnight New York time.
+It publishes the image here:
 
-- The phone version uses tall layouts (1290×2796) with the lock-screen clock area kept clear.
-- It uses only the dark and vivid moods, because the white iOS clock is hard to read on light backgrounds.
+**https://raw.githubusercontent.com/porusbesania86-hash/trading-wallpaper/wallpapers/today.jpg**
 
-### 1. Publish the images (one time, on github.com)
-1. Put `daily_wallpaper.py` and the `.github/workflows/phone-wallpaper.yml` file in a **public**
-   GitHub repository. Free GitHub Pages needs a public repo.
-2. In the repository, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
-3. Go to **Actions → Phone wallpaper → Run workflow** once. After that it runs by itself every 6 hours.
-4. Open `https://porusbesania86-hash.github.io/trading-wallpaper/` to check that the wallpapers are there.
+The phone version uses tall layouts (1290×2796) with the lock-screen clock area kept clear. It uses
+only the dark and vivid moods, because the white iOS clock is hard to read on light backgrounds.
 
-### 2. Make the iPhone change it every morning
-In the **Shortcuts** app, open **Automation → + (New Automation) → Time of Day**. Choose
-**5:00 AM, Daily** and **Run Immediately**, then create a new blank automation with these actions:
+To change the timezone, edit `WALLPAPER_TZ` in `.github/workflows/phone-wallpaper.yml`.
 
-1. **Current Date**
-2. **Format Date**: set Date Format to **Custom** and type `yyyy-MM-dd`
-3. **Text**: `https://porusbesania86-hash.github.io/trading-wallpaper/` then insert *Formatted Date*, then `.jpg`
-4. **Get Contents of URL** (it uses the Text from the step above)
-5. **Set Wallpaper Photo** (called **Set Wallpaper** on older iOS): select **Lock Screen** and
-   **Home Screen**. Tap the arrow and turn off **Show Preview** and **Crop to Subject**.
+### Make the iPhone change it every morning (one time)
+1. Open the **Shortcuts** app and tap **Automation** at the bottom.
+2. Tap **+** (or **New Automation**), then **Time of Day**. Choose **5:00 AM**, **Daily** and **Run Immediately**, then tap **Next**.
+3. Tap **New Blank Automation**, then **Add Action**. Search for **Get Contents of URL**, tap it, then tap
+   the blue URL and paste the link above.
+4. Tap the search bar at the bottom, search for **Set Wallpaper Photo** (called **Set Wallpaper** on older iOS) and tap it.
+   Make sure it says **Lock Screen and Home Screen**, tap the small arrow, and turn off **Show Preview** and **Crop to Subject**.
+5. Tap **Done**.
 
-Tap the play button once to test it and allow any permission prompts. Your current wallpaper must
-be a normal photo wallpaper, not Astronomy, Weather or Emoji.
+To test it now, open the automation and tap ▶︎ to run it. Your current wallpaper needs to be a normal
+photo wallpaper, not Astronomy, Weather or Emoji.
 
 You can also run it locally: `python daily_wallpaper.py --phone --preview 7` renders a week of phone wallpapers.

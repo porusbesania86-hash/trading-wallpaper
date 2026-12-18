@@ -890,10 +890,15 @@ def render_phone(date, size=PHONE_SIZE, style=None, mood=None, seed=None):
 
 
 def build_site(out, size=PHONE_SIZE):
-    """Render phone wallpapers for yesterday..+2 days (UTC), so every time zone finds today's file."""
+    """Render phone wallpapers for yesterday..+2 days; today.jpg is today in WALLPAPER_TZ (default UTC)."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    today = dt.datetime.now(dt.timezone.utc).date()
+    tz = os.environ.get("WALLPAPER_TZ")
+    if tz:
+        from zoneinfo import ZoneInfo
+        today = dt.datetime.now(ZoneInfo(tz)).date()
+    else:
+        today = dt.datetime.now(dt.timezone.utc).date()
     rows = []
     for k in range(-1, 3):
         day = today + dt.timedelta(days=k)
@@ -902,6 +907,7 @@ def build_site(out, size=PHONE_SIZE):
         img.save(out / name, quality=90, optimize=True)
         if k == 0:
             img.save(out / "today.jpg", quality=90, optimize=True)
+            (out / "date.txt").write_text(day.isoformat())
         rows.append(f'<figure><img src="{name}" alt="{style}, {mood}"><figcaption>{day:%a %d %b}</figcaption></figure>')
         print("rendered", out / name, style, mood)
     (out / "index.html").write_text(

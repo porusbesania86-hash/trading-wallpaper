@@ -1,47 +1,54 @@
 name: Phone wallpaper
 
-# Renders yesterday, today and the next two days (UTC) as iPhone wallpapers and
-# publishes them on GitHub Pages at https://<user>.github.io/<repo>/YYYY-MM-DD.jpg
+# Publishes today's iPhone wallpaper to the "wallpapers" branch. The iPhone downloads:
+#   https://raw.githubusercontent.com/<owner>/<repo>/wallpapers/today.jpg
 on:
+  push:
+    branches: [main]
   schedule:
-    - cron: "17 */6 * * *"   # every 6 hours, so a delayed or failed run never leaves a gap
-  workflow_dispatch:          # lets you run it by hand from the Actions tab
+    - cron: "7 * * * *"   # hourly check; only publishes when the local date has changed
+  workflow_dispatch:
 
 permissions:
-  contents: write   # only used for the monthly keep-alive commit below
-  pages: write
-  id-token: write
+  contents: write
+
+env:
+  WALLPAPER_TZ: America/New_York   # your timezone: today.jpg switches at your local midnight
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: wallpaper
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Is today's wallpaper already published?
+        id: check
+        run: |
+          today=$(TZ=$WALLPAPER_TZ date +%F)
+          published=$(curl -fsS "https://raw.githubusercontent.com/${{ github.repository }}/wallpapers/date.txt" || true)
+          echo "today=$today published=$published"
+          if [ "$published" = "$today" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.skip != 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get install -y fonts-dejavu-core fonts-liberation
-      - run: pip install pillow
-      - run: python daily_wallpaper.py --site site
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
-      # GitHub pauses scheduled jobs in repos with no commits for 60 days; this keeps it running.
-      - name: Keep-alive commit (1st of the month)
-        if: github.event_name == 'schedule'
+      - if: steps.check.outputs.skip != 'true'
         run: |
-          if [ "$(date -u +%d)" = "01" ] && [ "$(date -u +%H)" -lt 6 ]; then
-            date -u > .last-run
-            git config user.name "wallpaper-bot"
-            git config user.email "wallpaper-bot@users.noreply.github.com"
-            git add .last-run && git commit -m "Keep daily wallpaper schedule active" && git push
-          fi
+          sudo apt-get install -y fonts-dejavu-core fonts-liberation
+          pip install pillow
+          python daily_wallpaper.py --site site
+      - if: steps.check.outputs.skip != 'true'
+        name: Publish to the wallpapers branch (replaced each day, so the repo stays small)
+        run: |
+          cd site
+          git init -q -b wallpapers
+          git add -A
+          git -c user.name="wallpaper-bot" -c user.email="wallpaper-bot@users.noreply.github.com" \
+            commit -q -m "Wallpapers for $(cat date.txt)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" wallpapers
